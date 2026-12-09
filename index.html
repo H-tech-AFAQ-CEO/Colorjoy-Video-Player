@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3EAFE">
+<title>ColorJoy Videos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pink:#D6204F; --blue:#00AEEF; --yellow:#FFC20E; --ink:#2B2140;
+  --bg:#F3EAFE; --card:#E6D6FB; --green:#7BD389;
+  --ink-soft:#6B5F82;
+  --r-lg:28px; --r-md:20px;
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Quicksand',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  font-weight:600; color:var(--ink); background:var(--bg); line-height:1.45;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  min-height:100vh;
+}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+
+/* header */
+header{display:flex;align-items:center;gap:12px;padding:14px 0 12px}
+.logo{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:conic-gradient(var(--pink),var(--yellow),var(--green),var(--blue),var(--pink));}
+.logo i{width:30px;height:30px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
+.logo svg{width:14px;height:14px;fill:var(--pink);margin-left:2px}
+header h1{font-size:1.35rem;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+header p{font-size:.82rem;color:var(--ink-soft)}
+
+/* player */
+.stage{position:relative;background:var(--ink);border-radius:var(--r-lg);overflow:hidden;
+  aspect-ratio:16/9;box-shadow:0 14px 32px -14px rgba(43,33,64,.55);user-select:none;-webkit-user-select:none}
+.stage video{width:100%;height:100%;display:block;background:#000;object-fit:contain}
+.stage:fullscreen{border-radius:0;aspect-ratio:auto}
+.stage:-webkit-full-screen{border-radius:0;aspect-ratio:auto}
+.cover{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(64px,16vw,150px);
+  transition:opacity .35s;pointer-events:none}
+.cover.off{opacity:0}
+.big{position:absolute;inset:0;margin:auto;width:clamp(64px,13vw,92px);height:clamp(64px,13vw,92px);border-radius:50%;
+  background:var(--pink);display:grid;place-items:center;box-shadow:0 8px 24px rgba(214,32,79,.5);
+  transition:transform .2s,opacity .2s}
+.big:hover{transform:scale(1.07)}
+.big svg{width:42%;height:42%;fill:#fff;margin-left:6%}
+.stage.playing .big{opacity:0;pointer-events:none;transform:scale(.8)}
+.msg{position:absolute;left:12px;right:12px;bottom:70px;text-align:center;font-size:.9rem;color:#fff;
+  background:rgba(214,32,79,.92);border-radius:14px;padding:8px 12px;display:none}
+.spin{position:absolute;inset:0;margin:auto;width:46px;height:46px;border-radius:50%;
+  border:5px solid rgba(255,255,255,.3);border-top-color:var(--yellow);animation:sp .8s linear infinite;display:none}
+.stage.wait .spin{display:block}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.bar{position:absolute;left:0;right:0;bottom:0;padding:34px 12px 10px;
+  background:linear-gradient(to top,rgba(43,33,64,.92),rgba(43,33,64,0));
+  transition:opacity .25s;color:#fff}
+.stage.idle .bar{opacity:0;pointer-events:none}
+.stage.idle{cursor:none}
+.row{display:flex;align-items:center;gap:2px}
+.row .sp{flex:1}
+.ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;position:relative;color:#fff;transition:background .15s}
+.ib:hover{background:rgba(255,255,255,.16)}
+.ib svg{width:22px;height:22px;fill:currentColor}
+.ib .n{position:absolute;font-size:.58rem;font-weight:700;top:50%;left:50%;transform:translate(-50%,-44%)}
+.ib.fwd svg{transform:scaleX(-1)}
+.time{font-size:.8rem;padding:0 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.spd{height:32px;min-width:44px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.16);font-size:.8rem;font-weight:700}
+.spd:hover{background:rgba(255,255,255,.28)}
+.vol{width:0;opacity:0;transition:width .2s,opacity .2s;accent-color:var(--yellow);height:4px}
+.volwrap:hover .vol,.volwrap:focus-within .vol{width:72px;opacity:1;margin-right:6px}
+
+input[type=range].seek{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:none;cursor:pointer;display:block;margin-bottom:2px}
+.seek::-webkit-slider-runnable-track{height:6px;border-radius:99px;
+  background:linear-gradient(to right,var(--pink) var(--p,0%),rgba(255,255,255,.3) var(--p,0%))}
+.seek::-moz-range-track{height:6px;border-radius:99px;background:rgba(255,255,255,.3)}
+.seek::-moz-range-progress{height:6px;border-radius:99px;background:var(--pink)}
+.seek::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;
+  background:var(--yellow);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.seek::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--yellow);border:3px solid #fff}
+
+/* credit */
+.credit{font-size:.78rem;color:var(--ink-soft);text-align:center;padding:18px 8px 36px}
+.credit a{color:var(--pink)}
+
+/* now playing */
+.now{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;padding:16px 4px 6px}
+.now h2{font-size:clamp(1.15rem,3.6vw,1.6rem);font-weight:700;line-height:1.2}
+.now p{color:var(--ink-soft);margin-top:4px;max-width:62ch;font-size:.95rem}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;color:#fff;background:var(--blue);border-radius:999px;padding:2px 12px;margin-bottom:6px}
+.pill{flex:none;background:var(--pink);color:#fff;border-radius:999px;padding:11px 20px;font-weight:700;font-size:.92rem;white-space:nowrap}
+.pill:hover{filter:brightness(1.08)}
+
+/* chips + grid */
+h3.sec{font-size:1.05rem;font-weight:700;margin:22px 4px 10px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:9px 18px;border-radius:999px;background:var(--card);font-weight:700;font-size:.9rem;transition:background .15s,color .15s}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;padding-bottom:40px}
+.vcard{background:#fff;border-radius:var(--r-md);overflow:hidden;text-align:left;display:flex;flex-direction:column;
+  box-shadow:0 2px 0 rgba(43,33,64,.06);transition:transform .18s,box-shadow .18s}
+.vcard:hover{transform:translateY(-3px);box-shadow:0 10px 22px -12px rgba(43,33,64,.4)}
+.vcard.on{outline:3px solid var(--pink);outline-offset:-3px}
+.th{position:relative;aspect-ratio:16/9;display:grid;place-items:center;font-size:3.4rem;overflow:hidden}
+.th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dur{position:absolute;right:10px;bottom:10px;background:rgba(43,33,64,.82);color:#fff;border-radius:999px;font-size:.74rem;padding:2px 9px}
+.badge{position:absolute;left:10px;top:10px;background:var(--pink);color:#fff;border-radius:999px;font-size:.74rem;padding:2px 10px;font-weight:700}
+.info{padding:12px 14px 14px}
+.info b{display:block;font-size:1rem;line-height:1.25}
+.info span{font-size:.82rem;color:var(--ink-soft)}
+
+@media (max-width:560px){
+  .wrap{padding:0 10px}
+  .stage{border-radius:20px}
+  .now{flex-direction:column;gap:10px}
+  .pill{align-self:stretch;text-align:center}
+  .ib{width:36px;height:36px}.ib svg{width:20px;height:20px}
+  .volwrap{display:none}
+  .grid{grid-template-columns:1fr 1fr;gap:10px}
+  .th{font-size:2.4rem}
+  .info{padding:10px}.info b{font-size:.9rem}
+}
+@media (max-width:360px){.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01s!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><i><svg viewBox="0 0 24 24"><path d="M5 3l16 9-16 9z"/></svg></i></div>
+    <div><h1>ColorJoy Videos</h1><p>Watch, sing and learn!</p></div>
+  </header>
+
+  <main>
+    <section class="stage paused" id="stage" aria-label="Video player">
+      <video id="v" playsinline preload="metadata"></video>
+      <div class="cover" id="cover" aria-hidden="true"></div>
+      <div class="spin"></div>
+      <button class="big" id="big" aria-label="Play video"><svg viewBox="0 0 24 24"><path d="M5 3l16 9-16 9z"/></svg></button>
+      <div class="msg" id="msg">Oops! This video can’t be played right now.</div>
+      <div class="bar" id="bar">
+        <input class="seek" id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
+        <div class="row">
+          <button class="ib" id="pp" aria-label="Play"></button>
+          <button class="ib" id="back" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg><span class="n">10</span></button>
+          <button class="ib fwd" id="fwd" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg><span class="n" style="transform:translate(-50%,-44%) scaleX(1)">10</span></button>
+          <span class="time" id="time">0:00 / 0:00</span>
+          <span class="sp"></span>
+          <button class="spd" id="spd" aria-label="Playback speed">1×</button>
+          <span class="row volwrap"><input class="vol" id="vol" type="range" min="0" max="1" step=".05" value="1" aria-label="Volume"><button class="ib" id="mute" aria-label="Mute"></button></span>
+          <button class="ib" id="fs" aria-label="Fullscreen"></button>
+        </div>
+      </div>
+    </section>
+
+    <div class="now">
+      <div><span class="tag" id="nTag"></span><h2 id="nTitle"></h2><p id="nDesc"></p></div>
+      <button class="pill" id="next">Next video ▸</button>
+    </div>
+
+    <div id="more">
+      <h3 class="sec">More fun videos</h3>
+      <div class="chips" id="chips" role="group" aria-label="Categories"></div>
+      <div class="grid" id="grid"></div>
+    </div>
+    <p class="credit">Big Buck Bunny © 2008 Blender Foundation | <a href="https://peach.blender.org" target="_blank" rel="noopener">peach.blender.org</a>, licensed <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>.</p>
+  </main>
+</div>
+
+<script>
+/* ──────────────────────────────────────────────────────────
+   YOUR VIDEOS — edit this list.
+   src    : link to an .mp4 / .webm (a file in your repo like "videos/abc.mp4" works too)
+   poster : optional thumbnail image (e.g. "thumbs/abc.jpg"). Leave out to use emoji + colours.
+   dur    : text shown on the card (e.g. "3:20")
+   Add more entries and the category chips, grid and Next button appear automatically.
+   ────────────────────────────────────────────────────────── */
+const VIDEOS = [
+  {title:'Big Buck Bunny – Official Trailer', cat:'Cartoon Trailer', emoji:'🐰', c1:'#7FD6F7', c2:'#3F5BD9', dur:'0:33',
+   src:'https://download.blender.org/peach/trailer/trailer_480p.mov',
+   desc:'A cinematic cartoon trailer: a gentle giant bunny and his woodland friends in a big forest adventure.'}
+];
+
+const $ = s => document.querySelector(s);
+const stage=$('#stage'), v=$('#v'), seek=$('#seek'), cover=$('#cover');
+const ICON = {
+  play:'<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+  vol:'<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>',
+  mute:'<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z"/></svg>',
+  fs:'<svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg>',
+  fsx:'<svg viewBox="0 0 24 24"><path d="M8 4h2v6H4V8h4zm6 0h2v4h4v2h-6zM4 14h6v6H8v-4H4zm10 0h6v2h-4v4h-2z"/></svg>'
+};
+const fmt = t => { if(!isFinite(t)) return '0:00'; const m=Math.floor(t/60), s=Math.floor(t%60); return m+':'+String(s).padStart(2,'0'); };
+let cur = 0, filter = 'All', idleT, dragging = false;
+
+/* ---------- player ---------- */
+function setVideo(i, autoplay){
+  cur = i; const d = VIDEOS[i];
+  $('#msg').style.display = 'none';
+  v.src = d.src; v.poster = d.poster || ''; v.playbackRate = 1; $('#spd').textContent = '1×';
+  cover.style.background = d.poster ? 'transparent' : `linear-gradient(135deg,${d.c1},${d.c2})`;
+  cover.textContent = d.poster ? '' : d.emoji;
+  cover.classList.toggle('off', !!d.poster);
+  seek.value = 0; seek.style.setProperty('--p','0%'); $('#time').textContent = '0:00 / 0:00';
+  $('#nTag').textContent = d.cat; $('#nTitle').textContent = d.title; $('#nDesc').textContent = d.desc;
+  document.title = d.title + ' · ColorJoy Videos';
+  renderGrid();
+  if(autoplay){ v.play().catch(()=>{}); }
+}
+const toggle = () => v.paused ? v.play().catch(()=>{}) : v.pause();
+const wake = () => {
+  stage.classList.remove('idle'); clearTimeout(idleT);
+  if(!v.paused) idleT = setTimeout(()=>stage.classList.add('idle'), 2600);
+};
+const skip = s => { v.currentTime = Math.max(0, Math.min(v.duration||0, v.currentTime + s)); wake(); };
+const isFs = () => document.fullscreenElement === stage || document.webkitFullscreenElement === stage;
+
+v.addEventListener('play',()=>{ stage.classList.add('playing'); stage.classList.remove('paused'); cover.classList.add('off'); sync(); wake(); });
+v.addEventListener('pause',()=>{ stage.classList.remove('playing'); stage.classList.add('paused'); sync(); wake(); });
+v.addEventListener('ended',()=>{ if(VIDEOS.length>1) setVideo((cur+1)%VIDEOS.length, true); });
+v.addEventListener('waiting',()=>stage.classList.add('wait'));
+v.addEventListener('playing',()=>stage.classList.remove('wait'));
+v.addEventListener('canplay',()=>stage.classList.remove('wait'));
+v.addEventListener('error',()=>{ stage.classList.remove('wait'); $('#msg').style.display='block'; });
+v.addEventListener('loadedmetadata',tick);
+v.addEventListener('timeupdate',tick);
+v.addEventListener('volumechange',()=>{ $('#mute').innerHTML = (v.muted||v.volume===0) ? ICON.mute : ICON.vol; });
+
+function sync(){
+  $('#pp').innerHTML = v.paused ? ICON.play : ICON.pause;
+  $('#pp').setAttribute('aria-label', v.paused ? 'Play' : 'Pause');
+  $('#big').setAttribute('aria-label', 'Play video');
+}
+function tick(){
+  const d = v.duration || 0, p = d ? (v.currentTime/d)*100 : 0;
+  if(!dragging){ seek.value = d ? (v.currentTime/d)*1000 : 0; }
+  seek.style.setProperty('--p', p+'%');
+  $('#time').textContent = fmt(v.currentTime)+' / '+fmt(d);
+}
+seek.addEventListener('input',()=>{ dragging = true; if(v.duration){ v.currentTime = seek.value/1000*v.duration; } seek.style.setProperty('--p',(seek.value/10)+'%'); wake(); });
+seek.addEventListener('change',()=>{ dragging = false; });
+
+$('#pp').onclick = () => { toggle(); wake(); };
+$('#big').onclick = () => { toggle(); };
+$('#back').onclick = () => skip(-10);
+$('#fwd').onclick = () => skip(10);
+$('#mute').onclick = () => { v.muted = !v.muted; wake(); };
+$('#vol').oninput = e => { v.volume = e.target.value; v.muted = v.volume === 0; };
+$('#spd').onclick = () => {
+  const r=[1,1.25,1.5,0.75], n = r[(r.indexOf(v.playbackRate)+1)%r.length];
+  v.playbackRate = n; $('#spd').textContent = n+'×'; wake();
+};
+$('#fs').onclick = () => {
+  if(isFs()){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); }
+  else if(stage.requestFullscreen){ stage.requestFullscreen().catch(()=>{}); }
+  else if(stage.webkitRequestFullscreen){ stage.webkitRequestFullscreen(); }
+  else if(v.webkitEnterFullscreen){ v.webkitEnterFullscreen(); } /* iPhone Safari */
+  wake();
+};
+['fullscreenchange','webkitfullscreenchange'].forEach(e=>document.addEventListener(e,()=>{ $('#fs').innerHTML = isFs() ? ICON.fsx : ICON.fs; }));
+v.addEventListener('click',()=>{ if(stage.classList.contains('idle')){ wake(); } else { toggle(); wake(); } });
+stage.addEventListener('pointermove',wake);
+stage.addEventListener('pointerleave',()=>{ if(!v.paused) idleT = setTimeout(()=>stage.classList.add('idle'),900); });
+document.addEventListener('keydown',e=>{
+  if(['INPUT','TEXTAREA'].includes(e.target.tagName) && e.target.type!=='range') return;
+  if(e.target.tagName==='BUTTON' && (e.key===' '||e.key==='Enter')) return;
+  const k = e.key.toLowerCase();
+  if(k===' '||k==='k'){ e.preventDefault(); toggle(); wake(); }
+  else if(k==='arrowright'&&e.target!==seek){ skip(5); }
+  else if(k==='arrowleft'&&e.target!==seek){ skip(-5); }
+  else if(k==='m'){ v.muted=!v.muted; }
+  else if(k==='f'){ $('#fs').click(); }
+});
+
+/* ---------- list ---------- */
+function renderChips(){
+  const cats = ['All', ...new Set(VIDEOS.map(x=>x.cat))];
+  $('#chips').innerHTML = cats.map(c=>`<button class="chip" aria-pressed="${c===filter}" data-c="${c}">${c}</button>`).join('');
+}
+function renderGrid(){
+  $('#grid').innerHTML = VIDEOS.map((d,i)=>({d,i})).filter(o=>filter==='All'||o.d.cat===filter).map(({d,i})=>`
+    <button class="vcard${i===cur?' on':''}" data-i="${i}" aria-label="Play ${d.title}">
+      <div class="th" style="background:linear-gradient(135deg,${d.c1},${d.c2})">
+        ${d.poster?`<img src="${d.poster}" alt="" loading="lazy">`:d.emoji}
+        ${i===cur?'<span class="badge">Now playing</span>':''}
+        <span class="dur">${d.dur}</span>
+      </div>
+      <div class="info"><b>${d.title}</b><span>${d.cat}</span></div>
+    </button>`).join('');
+}
+$('#chips').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b) return; filter=b.dataset.c; renderChips(); renderGrid(); });
+$('#grid').addEventListener('click',e=>{
+  const b=e.target.closest('.vcard'); if(!b) return;
+  setVideo(+b.dataset.i, true); window.scrollTo({top:0,behavior:'smooth'});
+});
+$('#next').onclick = () => setVideo((cur+1)%VIDEOS.length, true);
+
+/* init */
+$('#mute').innerHTML = ICON.vol; $('#fs').innerHTML = ICON.fs; sync();
+renderChips(); setVideo(0, false);
+if(VIDEOS.length < 2){ $('#more').hidden = true; $('#next').hidden = true; }
+</script>
+</body>
+</html>
