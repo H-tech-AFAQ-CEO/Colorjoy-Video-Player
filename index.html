@@ -28,8 +28,6 @@ body{
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
-
-/* header */
 header{display:flex;align-items:center;gap:12px;padding:14px 0 12px}
 .logo{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;
   background:conic-gradient(var(--pink),var(--yellow),var(--green),var(--blue),var(--pink));}
@@ -37,8 +35,6 @@ header{display:flex;align-items:center;gap:12px;padding:14px 0 12px}
 .logo svg{width:14px;height:14px;fill:var(--pink);margin-left:2px}
 header h1{font-size:1.35rem;font-weight:700;letter-spacing:-.01em;line-height:1.1}
 header p{font-size:.82rem;color:var(--ink-soft)}
-
-/* player */
 .stage{position:relative;background:var(--ink);border-radius:var(--r-lg);overflow:hidden;
   aspect-ratio:16/9;box-shadow:0 14px 32px -14px rgba(43,33,64,.55);user-select:none;-webkit-user-select:none}
 .stage video{width:100%;height:100%;display:block;background:#000;object-fit:contain}
@@ -59,7 +55,6 @@ header p{font-size:.82rem;color:var(--ink-soft)}
   border:5px solid rgba(255,255,255,.3);border-top-color:var(--yellow);animation:sp .8s linear infinite;display:none}
 .stage.wait .spin{display:block}
 @keyframes sp{to{transform:rotate(360deg)}}
-
 .bar{position:absolute;left:0;right:0;bottom:0;padding:34px 12px 10px;
   background:linear-gradient(to top,rgba(43,33,64,.92),rgba(43,33,64,0));
   transition:opacity .25s;color:#fff}
@@ -77,7 +72,6 @@ header p{font-size:.82rem;color:var(--ink-soft)}
 .spd:hover{background:rgba(255,255,255,.28)}
 .vol{width:0;opacity:0;transition:width .2s,opacity .2s;accent-color:var(--yellow);height:4px}
 .volwrap:hover .vol,.volwrap:focus-within .vol{width:72px;opacity:1;margin-right:6px}
-
 input[type=range].seek{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:none;cursor:pointer;display:block;margin-bottom:2px}
 .seek::-webkit-slider-runnable-track{height:6px;border-radius:99px;
   background:linear-gradient(to right,var(--pink) var(--p,0%),rgba(255,255,255,.3) var(--p,0%))}
@@ -86,20 +80,14 @@ input[type=range].seek{-webkit-appearance:none;appearance:none;width:100%;height
 .seek::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;
   background:var(--yellow);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .seek::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--yellow);border:3px solid #fff}
-
-/* credit */
 .credit{font-size:.78rem;color:var(--ink-soft);text-align:center;padding:18px 8px 36px}
 .credit a{color:var(--pink)}
-
-/* now playing */
 .now{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;padding:16px 4px 6px}
 .now h2{font-size:clamp(1.15rem,3.6vw,1.6rem);font-weight:700;line-height:1.2}
 .now p{color:var(--ink-soft);margin-top:4px;max-width:62ch;font-size:.95rem}
 .tag{display:inline-block;font-size:.78rem;font-weight:700;color:#fff;background:var(--blue);border-radius:999px;padding:2px 12px;margin-bottom:6px}
 .pill{flex:none;background:var(--pink);color:#fff;border-radius:999px;padding:11px 20px;font-weight:700;font-size:.92rem;white-space:nowrap}
 .pill:hover{filter:brightness(1.08)}
-
-/* chips + grid */
 h3.sec{font-size:1.05rem;font-weight:700;margin:22px 4px 10px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -117,7 +105,6 @@ h3.sec{font-size:1.05rem;font-weight:700;margin:22px 4px 10px}
 .info{padding:12px 14px 14px}
 .info b{display:block;font-size:1rem;line-height:1.25}
 .info span{font-size:.82rem;color:var(--ink-soft)}
-
 @media (max-width:560px){
   .wrap{padding:0 10px}
   .stage{border-radius:20px}
@@ -130,6 +117,34 @@ h3.sec{font-size:1.05rem;font-weight:700;margin:22px 4px 10px}
   .info{padding:10px}.info b{font-size:.9rem}
 }
 @media (max-width:360px){.grid{grid-template-columns:1fr}}
+
+/* ---- extra device support ---- */
+body{min-height:100dvh}
+.stage{container-type:inline-size;width:100%;margin-inline:auto;max-width:max(280px,calc((100vh - 110px)*16/9))}
+.stage:fullscreen{max-width:none}
+.stage:-webkit-full-screen{max-width:none}
+.now h2,.now p,.info b{overflow-wrap:anywhere}
+@container (max-width:420px){
+  .bar{padding:14px 6px 4px}
+  .row .ib{width:32px;height:32px}
+  .time{font-size:.72rem;padding:0 4px}
+  .spd{min-width:36px;height:28px;padding:0 6px}
+  .big{width:52px;height:52px}
+  .msg{bottom:auto;top:8px}
+}
+@container (max-width:310px){#back,#fwd{display:none}}
+@media (pointer:coarse){.volwrap{display:none}.chip{min-height:44px}}
+@media (min-width:600px) and (max-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media (min-width:1600px){.wrap{max-width:1400px}}
+@media (orientation:landscape) and (max-height:500px){
+  header{padding:6px 0}header p{display:none}.logo{transform:scale(.8)}
+}
+/* unfolded dual-screen devices: player on one side, list on the other */
+@media (horizontal-viewport-segments:2){
+  .wrap{max-width:none}
+  main{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;align-items:start}
+  .credit{grid-column:1/-1}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01s!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -141,6 +156,7 @@ h3.sec{font-size:1.05rem;font-weight:700;margin:22px 4px 10px}
   </header>
 
   <main>
+    <div id="watch">
     <section class="stage paused" id="stage" aria-label="Video player">
       <video id="v" playsinline preload="metadata"></video>
       <div class="cover" id="cover" aria-hidden="true"></div>
@@ -152,7 +168,7 @@ h3.sec{font-size:1.05rem;font-weight:700;margin:22px 4px 10px}
         <div class="row">
           <button class="ib" id="pp" aria-label="Play"></button>
           <button class="ib" id="back" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg><span class="n">10</span></button>
-          <button class="ib fwd" id="fwd" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg><span class="n" style="transform:translate(-50%,-44%) scaleX(1)">10</span></button>
+          <button class="ib fwd" id="fwd" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg><span class="n">10</span></button>
           <span class="time" id="time">0:00 / 0:00</span>
           <span class="sp"></span>
           <button class="spd" id="spd" aria-label="Playback speed">1×</button>
@@ -166,31 +182,23 @@ h3.sec{font-size:1.05rem;font-weight:700;margin:22px 4px 10px}
       <div><span class="tag" id="nTag"></span><h2 id="nTitle"></h2><p id="nDesc"></p></div>
       <button class="pill" id="next">Next video ▸</button>
     </div>
+    </div>
 
     <div id="more">
       <h3 class="sec">More fun videos</h3>
       <div class="chips" id="chips" role="group" aria-label="Categories"></div>
       <div class="grid" id="grid"></div>
     </div>
-    <p class="credit">Big Buck Bunny © 2008 Blender Foundation | <a href="https://peach.blender.org" target="_blank" rel="noopener">peach.blender.org</a>, licensed <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>.</p>
+    <p class="credit" id="empty" hidden>No videos yet. Please check back soon.</p>
   </main>
 </div>
 
 <script>
-/* ──────────────────────────────────────────────────────────
-   YOUR VIDEOS — edit this list.
-   src    : link to an .mp4 / .webm (a file in your repo like "videos/abc.mp4" works too)
-   poster : optional thumbnail image (e.g. "thumbs/abc.jpg"). Leave out to use emoji + colours.
-   dur    : text shown on the card (e.g. "3:20")
-   Add more entries and the category chips, grid and Next button appear automatically.
-   ────────────────────────────────────────────────────────── */
-const VIDEOS = [
-  {title:'Big Buck Bunny – Official Trailer', cat:'Cartoon Trailer', emoji:'🐰', c1:'#7FD6F7', c2:'#3F5BD9', dur:'0:33',
-   src:'https://download.blender.org/peach/trailer/trailer_480p.mov',
-   desc:'A cinematic cartoon trailer: a gentle giant bunny and his woodland friends in a big forest adventure.'}
-];
+/* Videos are loaded from videos.json (managed in admin.html) */
+let VIDEOS = [];
 
 const $ = s => document.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stage=$('#stage'), v=$('#v'), seek=$('#seek'), cover=$('#cover');
 const ICON = {
   play:'<svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>',
@@ -203,7 +211,6 @@ const ICON = {
 const fmt = t => { if(!isFinite(t)) return '0:00'; const m=Math.floor(t/60), s=Math.floor(t%60); return m+':'+String(s).padStart(2,'0'); };
 let cur = 0, filter = 'All', idleT, dragging = false;
 
-/* ---------- player ---------- */
 function setVideo(i, autoplay){
   cur = i; const d = VIDEOS[i];
   $('#msg').style.display = 'none';
@@ -239,7 +246,6 @@ v.addEventListener('volumechange',()=>{ $('#mute').innerHTML = (v.muted||v.volum
 function sync(){
   $('#pp').innerHTML = v.paused ? ICON.play : ICON.pause;
   $('#pp').setAttribute('aria-label', v.paused ? 'Play' : 'Pause');
-  $('#big').setAttribute('aria-label', 'Play video');
 }
 function tick(){
   const d = v.duration || 0, p = d ? (v.currentTime/d)*100 : 0;
@@ -264,7 +270,7 @@ $('#fs').onclick = () => {
   if(isFs()){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); }
   else if(stage.requestFullscreen){ stage.requestFullscreen().catch(()=>{}); }
   else if(stage.webkitRequestFullscreen){ stage.webkitRequestFullscreen(); }
-  else if(v.webkitEnterFullscreen){ v.webkitEnterFullscreen(); } /* iPhone Safari */
+  else if(v.webkitEnterFullscreen){ v.webkitEnterFullscreen(); }
   wake();
 };
 ['fullscreenchange','webkitfullscreenchange'].forEach(e=>document.addEventListener(e,()=>{ $('#fs').innerHTML = isFs() ? ICON.fsx : ICON.fs; }));
@@ -282,20 +288,19 @@ document.addEventListener('keydown',e=>{
   else if(k==='f'){ $('#fs').click(); }
 });
 
-/* ---------- list ---------- */
 function renderChips(){
   const cats = ['All', ...new Set(VIDEOS.map(x=>x.cat))];
-  $('#chips').innerHTML = cats.map(c=>`<button class="chip" aria-pressed="${c===filter}" data-c="${c}">${c}</button>`).join('');
+  $('#chips').innerHTML = cats.map(c=>`<button class="chip" aria-pressed="${c===filter}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
 }
 function renderGrid(){
   $('#grid').innerHTML = VIDEOS.map((d,i)=>({d,i})).filter(o=>filter==='All'||o.d.cat===filter).map(({d,i})=>`
-    <button class="vcard${i===cur?' on':''}" data-i="${i}" aria-label="Play ${d.title}">
-      <div class="th" style="background:linear-gradient(135deg,${d.c1},${d.c2})">
-        ${d.poster?`<img src="${d.poster}" alt="" loading="lazy">`:d.emoji}
+    <button class="vcard${i===cur?' on':''}" data-i="${i}" aria-label="Play ${esc(d.title)}">
+      <div class="th" style="background:linear-gradient(135deg,${esc(d.c1)},${esc(d.c2)})">
+        ${d.poster?`<img src="${esc(d.poster)}" alt="" loading="lazy">`:esc(d.emoji)}
         ${i===cur?'<span class="badge">Now playing</span>':''}
-        <span class="dur">${d.dur}</span>
+        ${d.dur?`<span class="dur">${esc(d.dur)}</span>`:''}
       </div>
-      <div class="info"><b>${d.title}</b><span>${d.cat}</span></div>
+      <div class="info"><b>${esc(d.title)}</b><span>${esc(d.cat)}</span></div>
     </button>`).join('');
 }
 $('#chips').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b) return; filter=b.dataset.c; renderChips(); renderGrid(); });
@@ -305,10 +310,17 @@ $('#grid').addEventListener('click',e=>{
 });
 $('#next').onclick = () => setVideo((cur+1)%VIDEOS.length, true);
 
-/* init */
 $('#mute').innerHTML = ICON.vol; $('#fs').innerHTML = ICON.fs; sync();
-renderChips(); setVideo(0, false);
-if(VIDEOS.length < 2){ $('#more').hidden = true; $('#next').hidden = true; }
+(async () => {
+  try{
+    const r = await fetch('videos.json?t='+Date.now(), {cache:'no-store'});
+    if(!r.ok) throw 0;
+    VIDEOS = (await r.json()).map(d=>({cat:'Videos', desc:'', emoji:'🎬', c1:'#7FD6F7', c2:'#3F5BD9', ...d}));
+  }catch(e){ $('#empty').textContent = 'Videos could not load. Please refresh the page.'; }
+  if(!VIDEOS.length){ $('#watch').hidden = $('#more').hidden = true; $('#empty').hidden = false; return; }
+  renderChips(); setVideo(0, false);
+  if(VIDEOS.length < 2){ $('#more').hidden = true; $('#next').hidden = true; }
+})();
 </script>
 </body>
 </html>
