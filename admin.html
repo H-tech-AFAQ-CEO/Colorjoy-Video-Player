@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>ColorJoy Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#F3EAFE;color:#2B2140;font:600 16px/1.45 Quicksand,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font-size:1.4rem}h2{font-size:1.1rem;margin:0 0 6px}
+section{background:#fff;border-radius:20px;padding:16px;margin-bottom:16px}
+label{display:block;margin-top:10px;font-size:.88rem}
+input,textarea{width:100%;font:inherit;padding:10px 12px;border:2px solid #E6D6FB;border-radius:12px;margin-top:4px}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:10px 18px;background:#D6204F;color:#fff;cursor:pointer;margin-top:12px}
+button.alt{background:#E6D6FB;color:#2B2140}button:disabled{opacity:.5}
+.item{display:flex;gap:8px;align-items:center;border-top:1px solid #E6D6FB;padding:8px 0}
+.item span{flex:1;min-width:0;overflow-wrap:anywhere}.item button{margin:0;padding:6px 12px}
+#status{position:sticky;bottom:8px;background:#2B2140;color:#fff;border-radius:14px;padding:10px 14px}
+</style>
+</head>
+<body>
+<main>
+<h1>ColorJoy Admin</h1>
+
+<section id="login">
+  <h2>Sign in</h2>
+  <label>GitHub username<input id="owner" autocapitalize="off"></label>
+  <label>Repository name<input id="repo" autocapitalize="off"></label>
+  <label>Branch<input id="branch" value="main" autocapitalize="off"></label>
+  <label>Site folder (leave empty if index.html is at the top)<input id="dir" placeholder="docs"></label>
+  <label>Access token<input id="token" type="password" autocomplete="off"></label>
+  <button id="signin">Sign in</button>
+</section>
+
+<div id="panel" hidden>
+  <section>
+    <h2 id="formTitle">Add a video</h2>
+    <label>Title<input id="title"></label>
+    <label>Category<input id="cat" placeholder="Rhymes"></label>
+    <label>Description<textarea id="desc" rows="3"></textarea></label>
+    <label>Emoji<input id="emoji" value="🎬"></label>
+    <div id="files">
+      <label>Video file (MP4 or WebM, up to 40 MB)<input id="file" type="file" accept="video/mp4,video/webm"></label>
+      <label>Or a video link<input id="url" type="url" placeholder="https://"></label>
+      <label>Thumbnail (optional)<input id="thumb" type="file" accept="image/*"></label>
+    </div>
+    <button id="save">Publish video</button> <button id="cancel" class="alt" hidden>Cancel</button>
+  </section>
+  <section><h2>Your videos</h2><div id="list"></div></section>
+  <button id="out" class="alt">Sign out</button>
+</div>
+<p id="status" role="status" hidden></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let cfg, list = [], editing = null;
+const say = t => { $('status').textContent = t; $('status').hidden = !t; };
+
+// prefill from a github.io address
+if(location.hostname.endsWith('.github.io')){
+  $('owner').value = location.hostname.split('.')[0];
+  const parts = location.pathname.split('/').slice(1,-1);
+  $('repo').value = parts[0] || location.hostname;
+  $('dir').value = parts.slice(1).join('/');
+}
+
+async function api(path, method='GET', body, raw){
+  const r = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}${path}`, {
+    method, cache:'no-store', body: body && JSON.stringify(body),
+    headers:{Authorization:'Bearer '+cfg.token, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json'}
+  });
+  if(!r.ok){
+    const e = new Error((await r.json().catch(()=>({}))).message || 'GitHub error '+r.status);
+    e.status = r.status; throw e;
+  }
+  return r.json();
+}
+const full = p => cfg.dir ? cfg.dir+'/'+p : p;
+async function readList(ref){
+  try{ return await api(`/contents/${full('videos.json')}?ref=${encodeURIComponent(ref)}`, 'GET', null, true); }
+  catch(e){ if(e.status===404) return []; throw e; }
+}
+const toBase64 = blob => new Promise((ok,no)=>{ const f=new FileReader(); f.onload=()=>ok(f.result.split(',')[1]); f.onerror=no; f.readAsDataURL(blob); });
+const upload = async blob => (await api('/git/blobs','POST',{content:await toBase64(blob), encoding:'base64'})).sha;
+
+// one commit: files + videos.json together
+async function commit(message, change, files=[]){
+  for(let attempt=0;;attempt++){
+    const head = (await api('/git/ref/heads/'+cfg.branch)).object.sha;
+    const base = (await api('/git/commits/'+head)).tree.sha;
+    const next = change(await readList(head));
+    const tree = files.map(f=>({path:full(f.path), mode:'100644', type:'blob', sha:f.sha}));
+    tree.push({path:full('videos.json'), mode:'100644', type:'blob', content:JSON.stringify(next,null,2)});
+    const t = await api('/git/trees','POST',{base_tree:base, tree});
+    const c = await api('/git/commits','POST',{message, tree:t.sha, parents:[head]});
+    try{ await api('/git/refs/heads/'+cfg.branch,'PATCH',{sha:c.sha}); list = next; return render(); }
+    catch(e){ if(attempt) throw e; }
+  }
+}
+
+// duration + thumbnail taken from the video itself
+function inspect(src){
+  return new Promise(done=>{
+    const v = document.createElement('video'); let dur='';
+    const finish = poster => { clearTimeout(t); done({dur,poster}); };
+    const t = setTimeout(()=>finish(null), 8000);
+    v.muted = true; v.playsInline = true; v.preload = 'auto';
+    v.onloadedmetadata = () => {
+      const d = v.duration;
+      if(isFinite(d)) dur = Math.floor(d/60)+':'+String(Math.floor(d%60)).padStart(2,'0');
+      v.currentTime = Math.min(1, d/2 || 0);
+    };
+    v.onseeked = () => {
+      const c = document.createElement('canvas'); c.width = 640; c.height = 640*v.videoHeight/v.videoWidth || 360;
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+      c.toBlob(finish,'image/jpeg',.8);
+    };
+    v.onerror = () => finish(null);
+    v.src = src;
+  });
+}
+
+function render(){
+  $('list').replaceChildren(...list.map((d,i)=>{
+    const row = document.createElement('div'); row.className='item';
+    const name = document.createElement('span'); name.textContent = d.title; row.append(name);
+    for(const [label,fn] of [['Edit',()=>edit(i)],['Delete',()=>remove(d)]]){
+      const b = document.createElement('button'); b.textContent=label; b.className='alt'; b.onclick=fn; row.append(b);
+    }
+    return row;
+  }));
+}
+function reset(){
+  editing = null;
+  for(const id of ['title','cat','desc','file','url','thumb']) $(id).value='';
+  $('emoji').value='🎬'; $('files').hidden=false; $('cancel').hidden=true;
+  $('formTitle').textContent='Add a video'; $('save').textContent='Publish video';
+}
+function edit(i){
+  reset(); const d = list[i]; editing = d.src;
+  for(const id of ['title','cat','desc','emoji']) $(id).value = d[id] || '';
+  $('files').hidden=true; $('cancel').hidden=false;
+  $('formTitle').textContent='Edit video details'; $('save').textContent='Save changes';
+  scrollTo(0,0);
+}
+async function busy(text, job){
+  document.querySelectorAll('button').forEach(b=>b.disabled=true); say(text);
+  try{ await job(); say('Done. The website updates in a minute or two.'); }
+  catch(e){ say('Failed: '+e.message); }
+  document.querySelectorAll('button').forEach(b=>b.disabled=false);
+}
+function remove(d){
+  if(!confirm(`Delete “${d.title}”?`)) return;
+  busy('Deleting…', async()=>{
+    const files = [d.src,d.poster].filter(p=>p && /^(videos|thumbs)\//.test(p)).map(path=>({path,sha:null}));
+    await commit('Delete video: '+d.title, l=>l.filter(x=>x.src!==d.src), files);
+    reset();
+  });
+}
+$('save').onclick = () => {
+  const info = {title:$('title').value.trim(), cat:$('cat').value.trim()||'Videos', desc:$('desc').value.trim(), emoji:$('emoji').value.trim()||'🎬'};
+  const file = $('file').files[0], link = $('url').value.trim(), img = $('thumb').files[0];
+  if(!info.title) return say('Enter a title.');
+  if(editing) return busy('Saving…', async()=>{
+    await commit('Edit video: '+info.title, l=>l.map(x=>x.src===editing?{...x,...info}:x)); reset();
+  });
+  if(!file && !link) return say('Choose a video file or paste a link.');
+  if(file && file.size > 40*1048576) return say('This file is over 40 MB. Compress it, or host it elsewhere and paste the link.');
+  busy('Uploading. Keep this page open…', async()=>{
+    const id = Date.now(), files = [];
+    const item = {...info, c1:'#7FD6F7', c2:'#3F5BD9', dur:'', src:link};
+    let poster = img;
+    const local = file && URL.createObjectURL(file);
+    const meta = await inspect(local || link);
+    item.dur = meta.dur; poster = poster || meta.poster;
+    if(file){
+      item.src = `videos/${id}.${file.name.toLowerCase().endsWith('.webm')?'webm':'mp4'}`;
+      files.push({path:item.src, sha:await upload(file)});
+      URL.revokeObjectURL(local);
+    }
+    if(poster){
+      item.poster = `thumbs/${id}.${({'image/png':'png','image/webp':'webp','image/gif':'gif'})[poster.type]||'jpg'}`;
+      files.push({path:item.poster, sha:await upload(poster)});
+    }
+    await commit('Add video: '+info.title, l=>[item,...l], files);
+    reset();
+  });
+};
+$('cancel').onclick = reset;
+$('out').onclick = () => { sessionStorage.removeItem('cj'); location.reload(); };
+
+async function signIn(c){
+  cfg = c; say('Signing in…');
+  try{
+    const repo = await api('');
+    if(!repo.permissions?.push) throw new Error('This token cannot write to the repository.');
+    await api('/git/ref/heads/'+cfg.branch);
+    list = await readList(cfg.branch); render();
+    sessionStorage.setItem('cj', JSON.stringify(cfg));
+    $('login').hidden = true; $('panel').hidden = false; $('token').value=''; say('');
+  }catch(e){ say('Sign in failed: '+e.message); }
+}
+$('signin').onclick = () => {
+  const c = Object.fromEntries(['owner','repo','branch','dir','token'].map(k=>[k,$(k).value.trim()]));
+  c.dir = c.dir.replace(/^\/+|\/+$/g,'');
+  signIn(c);
+};
+const saved = sessionStorage.getItem('cj'); if(saved) signIn(JSON.parse(saved));
+</script>
+</body>
+</html>
